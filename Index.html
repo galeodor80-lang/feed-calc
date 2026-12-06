@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Калькулятор кормов — КРС и МРС</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #f3f6f4;
+      --card: #ffffff;
+      --text: #18221d;
+      --muted: #5c6b63;
+      --accent: #1b6b43;
+      --accent-soft: #e6f3ec;
+      --border: #dce5df;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .app {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 16px;
+    }
+    .lang-group {
+      display: inline-flex;
+      background: #eef3f0;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
+    }
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    select, input[type="number"] {
+      border: 1px solid #c6d2cb;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    select {
+      flex: 1;
+      min-width: 220px;
+    }
+    input[type="number"] {
+      width: 78px;
+      text-align: right;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 8px 6px;
+      border-bottom: 1px solid #ebf0ed;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      background: #f1f5f3;
+      font-weight: 700;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .check-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+    }
+    .stat {
+      background: var(--accent-soft);
+      border: 1px solid #cde4d8;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .stat-val {
+      font-size: 17px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+    .verdict {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #f5f8f6;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .verdict.warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      flex: 1;
+      min-width: 180px;
+    }
+    .btn-secondary {
+      background: #eef3f0;
+      color: var(--text);
+      border: 1px solid #c9d5ce;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .status-note {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--accent);
+      min-height: 18px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 125px;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #c6d2cb;
+      font-family: inherit;
+      font-size: 13px;
+      background: #fcfdfb;
+      color: var(--text);
+      resize: vertical;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="box">
+      <div class="top-bar">
+        <h1 id="t_title"></h1>
+        <div class="lang-group">
+          <button type="button" class="lang-btn active" data-lang="ru" onclick="setLang('ru')">РУС</button>
+          <button type="button" class="lang-btn" data-lang="ky" onclick="setLang('ky')">КЫР</button>
+          <button type="button" class="lang-btn" data-lang="uz" onclick="setLang('uz')">ЎЗБ</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <select id="groupSelect" onchange="recalc()"></select>
+        <label class="check-row" style="padding: 0;">
+          <input type="checkbox" id="sunGrain" checked onchange="recalc()" />
+          <span id="t_sun"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2 id="t_sec_feed"></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th id="th_feed"></th>
+              <th id="th_prot"></th>
+              <th id="th_en"></th>
+              <th id="th_fib"></th>
+              <th id="th_kg"></th>
+              <th id="th_price"></th>
+            </tr>
+          </thead>
+          <tbody id="feedBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2 id="t_sec_cond"></h2>
+      <label class="check-row"><input type="checkbox" id="cWater" checked onchange="recalc()" /><span id="t_c_water"></span></label>
+      <label class="check-row"><input type="checkbox" id="cDry" checked onchange="recalc()" /><span id="t_c_dry"></span></label>
+      <label class="check-row"><input type="checkbox" id="cHealth" checked onchange="recalc()" /><span id="t_c_health"></span></label>
+    </div>
+
+    <div class="box">
+      <h2 id="t_sec_res"></h2>
+      <div class="grid" id="statsGrid"></div>
+      <div class="verdict" id="verdictBox"></div>
+
+      <div class="actions">
+        <button type="button" class="btn-primary" id="btnSendTg" onclick="sendTelegram()"></button>
+        <button type="button" class="btn-secondary" id="btnCopy" onclick="copyReport()"></button>
+      </div>
+      <div class="status-note" id="statusMsg"></div>
+      <textarea id="reportText" readonly></textarea>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    let currentLang = "ru";
+
+    const I18N = {
+      ru: {
+        title: "Калькулятор кормов — КРС и МРС",
+        sun: "Зерно «сытое солнцем» (+0.4 МДж/кг)",
+        secFeed: "1. Рацион за сутки (кг и цена за 1 кг)",
+        secCond: "2. Условия содержания",
+        secRes: "3. Итог и окупаемость",
+        thFeed: "Корм",
+        thProt: "Белок, %",
+        thEn: "Энергия",
+        thFib: "Клетч., %",
+        thKg: "Кг/сут",
+        thPrice: "Цена/кг",
+        cWater: "Чистая вода всегда в доступе",
+        cDry: "Сухое помещение без сквозняков и сырости",
+        cHealth: "Поголовье здорово (нет болезней/простуды)",
+        btnSend: "Отправить в Telegram",
+        btnCopy: "Скопировать текст",
+        copied: "Текст отчёта скопирован в буфер обмена.",
+        sent: "Открыто окно отправки в Telegram. Текст также скопирован в буфер обмена.",
+        sDiet: "Рацион / сутки",
+        sNutr: "Белок / Энергия",
+        sFib: "Клетчатка",
+        sGain: "Привес / 1 кг привеса",
+        verdictBase: (g, p, e) => `Ориентир (${g}): белок ~${p}%, энергия ~${e} МДж/кг.`,
+        verdictWarn: (list) => ` Внимание: не отмечены условия (${list.join(", ")}) — часть корма уходит не в привес.`,
+        repTitle: "Расчёт корма",
+        repDiet: "Корм за сутки",
+        repNutr: "Белок / Энергия / Клетчатка",
+        repGain: "Прогноз привеса / Затраты на 1 кг привеса",
+        repCond: "Проверить условия",
+        condNames: { water: "вода", dry: "сухость/сквозняки", health: "здоровье" },
+        groups: {
+          bulls: "Бычки на откорме (КРС)",
+          calves: "Телята на росте (КРС)",
+          cows: "Дойные коровы (КРС)",
+          sheep: "Бараны / овцы / козы на откорме (МРС)",
+          lambs: "Ягнята / козлята на росте (МРС)"
+        },
+        feeds: {
+          barley: "Ячмень",
+          corn: "Кукуруза",
+          wheat: "Пшеница",
+          bran: "Пшеничные отруби",
+          sunmeal: "Подсолнечный жмых/шрот",
+          meatbone: "Мясокостная мука",
+          hay: "Сено люцерны / разнотравье",
+          premix: "Премикс / соль / мел"
+        }
+      },
+      ky: {
+        title: "Тоют калькулятору — ИМ жана КМ",
+        sun: "«Күнгө тойгон» дан (+0.4 МДж/кг)",
+        secFeed: "1. Суткалык рацион (кг жана 1 кг баасы)",
+        secCond: "2. Кармоо шарттары",
+        secRes: "3. Жыйынтык жана акталышы",
+        thFeed: "Тоют",
+        thProt: "Белок, %",
+        thEn: "Энергия",
+        thFib: "Клетч., %",
+        thKg: "Кг/сут",
+        thPrice: "Баасы/кг",
+        cWater: "Таза суу дайыма жеткиликтүү",
+        cDry: "Кургак короо, шамал жана ным жок",
+        cHealth: "Мал соо (оору/суук тийүү жок)",
+        btnSend: "Telegramга жөнөтүү",
+        btnCopy: "Текстти көчүрүү",
+        copied: "Отчёттун тексти алмашуу буферине көчүрүлдү.",
+        sent: "Telegramга жөнөтүү терезеси ачылды. Текст буферге да көчүрүлдү.",
+        sDiet: "Рацион / сутка",
+        sNutr: "Белок / Энергия",
+        sFib: "Клетчатка",
+        sGain: "Кошумча салмак / 1 кг салмак",
+        verdictBase: (g, p, e) => `Багыт (${g}): белок ~${p}%, энергия ~${e} МДж/кг.`,
+        verdictWarn: (list) => ` Көңүл буруңуз: шарттар белгиленген эмес (${list.join(", ")}) — тоюттун бир бөлүгү салмакка кетпейт.`,
+        repTitle: "Тоют эсеби",
+        repDiet: "Суткалык тоют",
+        repNutr: "Белок / Энергия / Клетчатка",
+        repGain: "Болжолдуу салмак кошуу / 1 кг кошумча салмакка чыгым",
+        repCond: "Шарттарды текшерүү",
+        condNames: { water: "суу", dry: "кургактык/шамал", health: "ден соолук" },
+        groups: {
+          bulls: "Бордоудагы торпоктор/букалар (ИМ)",
+          calves: "Өсүп жаткан музоолор (ИМ)",
+          cows: "Саан уйлар (ИМ)",
+          sheep: "Бордоудагы кой-эчкилер (КМ)",
+          lambs: "Өсүп жаткан козу-улактар (КМ)"
+        },
+        feeds: {
+          barley: "Арпа",
+          corn: "Жүгөрү",
+          wheat: "Буудай",
+          bran: "Буудай кебеги",
+          sunmeal: "Күн карама күнжарасы/шроту",
+          meatbone: "Эт-сөөк уну",
+          hay: "Беде / көп түрдүү чөп чөмөгү",
+          premix: "Премикс / туз / бор"
+        }
+      },
+      uz: {
+        title: "Озуқа калькулятори — ЙШ ва МШ",
+        sun: "«Қуёшга тўйган» дон (+0.4 МДж/кг)",
+        secFeed: "1. Кунлик рацион (кг ва 1 кг нархи)",
+        secCond: "2. Сақлаш шароитлари",
+        secRes: "3. Якун ва ўзини оқлаши",
+        thFeed: "Озуқа",
+        thProt: "Оқсил, %",
+        thEn: "Энергия",
+        thFib: "Клетч., %",
+        thKg: "Кг/кун",
+        thPrice: "Нархи/кг",
+        cWater: "Тоза сув доимо мавжуд",
+        cDry: "Қуруқ хона, елвизак ва намлик йўқ",
+        cHealth: "Мол соғлом (касаллик/шамоллаш йўқ)",
+        btnSend: "Telegramга юбориш",
+        btnCopy: "Матнни нусхалаш",
+        copied: "Ҳисобот матни буферга нусхаланди.",
+        sent: "Telegramга юбориш ойнаси очилди. Матн буферга ҳам нусхаланди.",
+        sDiet: "Рацион / кун",
+        sNutr: "Оқсил / Энергия",
+        sFib: "Клетчатка",
+        sGain: "Вазн қўшиш / 1 кг вазн",
+        verdictBase: (g, p, e) => `Мўлжал (${g}): оқсил ~${p}%, энергия ~${e} МДж/кг.`,
+        verdictWarn: (list) => ` Диққат: шартлар белгиланмаган (${list.join(", ")}) — озуқанинг бир қисми вазнга кетмайди.`,
+        repTitle: "Озуқа ҳисоби",
+        repDiet: "Кунлик озуқа",
+        repNutr: "Оқсил / Энергия / Клетчатка",
+        repGain: "Тахминий вазн қўшиш / 1 кг вазнга харажат",
+        repCond: "Шартларни текшириш",
+        condNames: { water: "сув", dry: "қуруқлик/елвизак", health: "саломатлик" },
+        groups: {
+          bulls: "Бўрдоқи буқалар (ЙШ)",
+          calves: "Ўсаётган бузоқлар (ЙШ)",
+          cows: "Соғин сигирлар (ЙШ)",
+          sheep: "Бўрдоқи қўй-эчкилар (МШ)",
+          lambs: "Ўсаётган қўзи-улоқлар (МШ)"
+        },
+        feeds: {
+          barley: "Арпа",
+          corn: "Маккажўхори",
+          wheat: "Буғдой",
+          bran: "Буғдой кепаги",
+          sunmeal: "Кунгабоқар кунжараси/шроти",
+          meatbone: "Гўшт-суяк уни",
+          hay: "Беда / бегона ўт пичани",
+          premix: "Премикс / туз / бўр"
+        }
+      }
+    };
+
+    const FEEDS = [
+      { id: "barley", isGrain: true, protein: 10.5, energy: 11.8, fiber: 5.0, kg: 2.0, price: 22 },
+      { id: "corn", isGrain: true, protein: 9.0, energy: 13.0, fiber: 2.5, kg: 1.5, price: 24 },
+      { id: "wheat", isGrain: true, protein: 12.0, energy: 12.2, fiber: 2.5, kg: 0.5, price: 23 },
+      { id: "bran", isGrain: false, protein: 15.0, energy: 9.2, fiber: 9.5, kg: 1.0, price: 15 },
+      { id: "sunmeal", isGrain: false, protein: 32.0, energy: 10.8, fiber: 18.0, kg: 0.8, price: 32 },
+      { id: "meatbone", isGrain: false, protein: 48.0, energy: 11.8, fiber: 2.0, kg: 0.2, price: 55 },
+      { id: "hay", isGrain: false, protein: 11.5, energy: 7.8, fiber: 29.0, kg: 3.0, price: 14 },
+      { id: "premix", isGrain: false, protein: 10.0, energy: 5.0, fiber: 3.0, kg: 0.1, price: 60 }
+    ];
+
+    const NORMS = {
+      bulls: { targetProtein: 14.0, targetEnergy: 11.4, baseGainG: 1150 },
+      calves: { targetProtein: 17.0, targetEnergy: 11.0, baseGainG: 750 },
+      cows: { targetProtein: 16.0, targetEnergy: 10.8, baseGainG: 900 },
+      sheep: { targetProtein: 13.0, targetEnergy: 10.6, baseGainG: 220 },
+      lambs: { targetProtein: 16.0, targetEnergy: 10.7, baseGainG: 180 }
+    };
+
+    function setLang(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      document.querySelectorAll(".lang-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.lang === lang);
+      });
+      applyLabels();
+      renderRows();
+      recalc();
+    }
+
+    function applyLabels() {
+      const t = I18N[currentLang];
+      document.getElementById("t_title").textContent = t.title;
+      document.getElementById("t_sun").textContent = t.sun;
+      document.getElementById("t_sec_feed").textContent = t.secFeed;
+      document.getElementById("t_sec_cond").textContent = t.secCond;
+      document.getElementById("t_sec_res").textContent = t.secRes;
+      document.getElementById("th_feed").textContent = t.thFeed;
+      document.getElementById("th_prot").textContent = t.thProt;
+      document.getElementById("th_en").textContent = t.thEn;
+      document.getElementById("th_fib").textContent = t.thFib;
+      document.getElementById("th_kg").textContent = t.thKg;
+      document.getElementById("th_price").textContent = t.thPrice;
+      document.getElementById("t_c_water").textContent = t.cWater;
+      document.getElementById("t_c_dry").textContent = t.cDry;
+      document.getElementById("t_c_health").textContent = t.cHealth;
+      document.getElementById("btnSendTg").textContent = t.btnSend;
+      document.getElementById("btnCopy").textContent = t.btnCopy;
+
+      const sel = document.getElementById("groupSelect");
+      const prevVal = sel.value || "bulls";
+      sel.innerHTML = Object.entries(t.groups)
+        .map(([k, label]) => `<option value="${k}">${label}</option>`)
+        .join("");
+      sel.value = prevVal;
+    }
+
+    function renderRows() {
+      const t = I18N[currentLang];
+      const tbody = document.getElementById("feedBody");
+      tbody.innerHTML = FEEDS.map((f, idx) => `
+        <tr>
+          <td>${t.feeds[f.id]}</td>
+          <td>${f.protein.toFixed(1)}%</td>
+          <td id="en_cell_${idx}">${f.energy.toFixed(1)}</td>
+          <td>${f.fiber.toFixed(1)}%</td>
+          <td><input type="number" step="0.1" min="0" value="${f.kg}" oninput="FEEDS[${idx}].kg = Math.max(0, parseFloat(this.value) || 0); recalc();" /></td>
+          <td><input type="number" step="1" min="0" value="${f.price}" oninput="FEEDS[${idx}].price = Math.max(0, parseFloat(this.value) || 0); recalc();" /></td>
+        </tr>
+      `).join("");
+    }
+
+    function recalc() {
+      const t = I18N[currentLang];
+      const sun = document.getElementById("sunGrain").checked;
+      const gKey = document.getElementById("groupSelect").value || "bulls";
+      const gLabel = t.groups[gKey];
+      const norm = NORMS[gKey];
+
+      let totalKg = 0;
+      let totalCost = 0;
+      let protSum = 0;
+      let enSum = 0;
+      let fibSum = 0;
+
+      FEEDS.forEach((f, idx) => {
+        const effEn = f.energy + (sun && f.isGrain ? 0.4 : 0);
+        const enCell = document.getElementById("en_cell_" + idx);
+        if (enCell) enCell.textContent = effEn.toFixed(1);
+
+        totalKg += f.kg;
+        totalCost += f.kg * f.price;
+        protSum += f.kg * (f.protein / 100);
+        enSum += f.kg * effEn;
+        fibSum += f.kg * (f.fiber / 100);
+      });
+
+      const avgProt = totalKg > 0 ? (protSum / totalKg) * 100 : 0;
+      const avgEn = totalKg > 0 ? enSum / totalKg : 0;
+      const avgFib = totalKg > 0 ? (fibSum / totalKg) * 100 : 0;
+
+      const pRatio = Math.min(1.1, Math.max(0.55, avgProt / norm.targetProtein));
+      const eRatio = Math.min(1.1, Math.max(0.55, avgEn / norm.targetEnergy));
+      const feedFactor = (pRatio + eRatio) / 2;
+
+      let condFactor = 1.0;
+      const missing = [];
+      if (!document.getElementById("cWater").checked) { condFactor -= 0.15; missing.push(t.condNames.water); }
+      if (!document.getElementById("cDry").checked) { condFactor -= 0.12; missing.push(t.condNames.dry); }
+      if (!document.getElementById("cHealth").checked) { condFactor -= 0.20; missing.push(t.condNames.health); }
+
+      const gainG = Math.round(norm.baseGainG * feedFactor * Math.max(0.5, condFactor));
+      const costPerKgGain = gainG > 0 ? Math.round(totalCost / (gainG / 1000)) : 0;
+
+      document.getElementById("statsGrid").innerHTML = `
+        <div class="stat">
+          <div class="stat-label">${t.sDiet}</div>
+          <div class="stat-val">${totalKg.toFixed(1)} кг · ${Math.round(totalCost)}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">${t.sNutr}</div>
+          <div class="stat-val">${avgProt.toFixed(1)}% · ${avgEn.toFixed(1)}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">${t.sFib}</div>
+          <div class="stat-val">${avgFib.toFixed(1)}%</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">${t.sGain}</div>
+          <div class="stat-val">${gainG} г · ${costPerKgGain}</div>
+        </div>
+      `;
+
+      const verdictEl = document.getElementById("verdictBox");
+      let vText = t.verdictBase(gLabel, norm.targetProtein, norm.targetEnergy);
+      if (missing.length > 0) {
+        vText += t.verdictWarn(missing);
+        verdictEl.classList.add("warn");
+      } else {
+        verdictEl.classList.remove("warn");
+      }
+      verdictEl.textContent = vText;
+
+      const lines = [
+        `${t.repTitle}: ${gLabel}`,
+        `${t.repDiet}: ${totalKg.toFixed(1)} кг | ${Math.round(totalCost)}`,
+        `${t.repNutr}: ${avgProt.toFixed(1)}% | ${avgEn.toFixed(1)} МДж | ${avgFib.toFixed(1)}%`,
+        `${t.repGain}: ~${gainG} г/сут | ${costPerKgGain}`
+      ];
+      if (missing.length > 0) {
+        lines.push(`${t.repCond}: ${missing.join(", ")}`);
+      }
+      document.getElementById("reportText").value = lines.join("\n");
+    }
+
+    function copyToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      }
+      return Promise.resolve(fallbackCopy(text));
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.getElementById("reportText");
+      ta.focus();
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+    }
+
+    function copyReport() {
+      const text = document.getElementById("reportText").value;
+      copyToClipboard(text).then(() => {
+        document.getElementById("statusMsg").textContent = I18N[currentLang].copied;
+      });
+    }
+
+    function sendTelegram() {
+      const text = document.getElementById("reportText").value;
+      const shareUrl = "https://t.me/share/url?url=&text=" + encodeURIComponent(text);
+
+      copyToClipboard(text).then(() => {
+        document.getElementById("statusMsg").textContent = I18N[currentLang].sent;
+      });
+
+      if (tg && typeof tg.openTelegramLink === "function") {
+        try {
+          tg.openTelegramLink(shareUrl);
+          return;
+        } catch (e) {}
+      }
+
+      window.open(shareUrl, "_blank", "noopener,noreferrer");
+    }
+
+    applyLabels();
+    renderRows();
+    recalc();
+  </script>
+</body>
+</html>
